@@ -99,26 +99,57 @@ else cart.push({...p,qty:1});
 render();
 }
 
-function checkout(){
-if(!cart.length){alert("Корзина пуста");return;}
-let name=document.getElementById("customer").value.trim();
-let contact=document.getElementById("phone").value.trim();
-if(!name||!contact){alert("Заполни имя и контакт");return;}
 
-let order={
-type:"new_order",
-name:name,
-contact:contact,
-items:cart.map(p=>({name:p.name,quantity:p.qty,price:p.price})),
-total:cart.reduce((s,p)=>s+p.price*p.qty,0)
-};
+async function checkout(){
+  if(!cart.length){
+    alert("Корзина пуста");
+    return;
+  }
 
-if(tg){
-tg.sendData(JSON.stringify(order));
-}else{
-alert("Для отправки заказа открой магазин через Telegram.");
+  let name=document.getElementById("customer").value.trim();
+  let contact=document.getElementById("phone").value.trim();
+
+  if(!name||!contact){
+    alert("Заполни имя и контакт");
+    return;
+  }
+
+  if(!tg || !tg.initData){
+    alert("Открой магазин через Telegram");
+    return;
+  }
+
+  try {
+    let response=await fetch("https://plugmobile-api.gb3rob.workers.dev/order",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        initData:tg.initData,
+        name:name,
+        contact:contact,
+        items:cart.map(p=>({
+          id:p.id,
+          qty:p.qty
+        }))
+      })
+    });
+
+    let result=await response.json();
+
+    if(!response.ok || !result.ok){
+      alert("Не удалось оформить заказ. Попробуй ещё раз.");
+      return;
+    }
+
+    cart.length=0;
+    render();
+    alert("Заказ успешно отправлен!");
+
+  } catch(error) {
+    alert("Ошибка соединения. Попробуй ещё раз.");
+  }
 }
-}
+
 render();
 </script>
 </body>
