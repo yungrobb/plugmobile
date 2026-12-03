@@ -137,9 +137,9 @@ async function checkout(){
     let result=await response.json();
 
     if(!response.ok || !result.ok){
-      alert("Не удалось оформить заказ. Попробуй ещё раз.");
-      return;
-    }
+  alert("Ошибка сервера: " + (result.error || response.status));
+  return;
+}
 
     cart.length=0;
     render();
